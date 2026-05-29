@@ -1,0 +1,7 @@
+[application]
+name = "freewind_dioxus_debug_bridge_demo"
+default_platform = "desktop"
+
+[bundle]
+identifier = "com.freewind.dioxus-debug-bridge-demo"
+publisher = "freewind"
