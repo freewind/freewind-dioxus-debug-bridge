@@ -11,5 +11,8 @@ pub mod time;
 #[cfg(feature = "embedded-server")]
 pub mod http;
 
+#[cfg(any(feature = "dioxus-desktop", feature = "dioxus-android"))]
+pub mod dioxus;
+
 pub use bridge::DebugBridge;
 pub use registry::{DebugNodeDraft, DebugNodeRegistry};
