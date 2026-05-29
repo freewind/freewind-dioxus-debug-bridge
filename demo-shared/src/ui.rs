@@ -21,6 +21,19 @@ pub fn DemoApp(bridge: Arc<DebugBridge>, state: DemoState, registry: DebugNodeRe
     let mut save_count = use_signal(|| state.save_count());
     let mut status = use_signal(|| state.status());
 
+    if keyword() != state.keyword() {
+        keyword.set(state.keyword());
+    }
+    if enabled() != state.enabled() {
+        enabled.set(state.enabled());
+    }
+    if save_count() != state.save_count() {
+        save_count.set(state.save_count());
+    }
+    if status() != state.status() {
+        status.set(state.status());
+    }
+
     use_debug_bridge_tick(
         bridge.clone(),
         registry.clone(),
@@ -40,12 +53,62 @@ pub fn DemoApp(bridge: Arc<DebugBridge>, state: DemoState, registry: DebugNodeRe
         let bridge = bridge.clone();
         let state = state.clone();
         move || {
+            let bridge_for_keyword = bridge.clone();
+            let state_for_keyword = state.clone();
+            register_dioxus_node_action(
+                bridge.clone(),
+                "keyword_input",
+                "input",
+                &["text"],
+                Some("set keyword text"),
+                Some("TextField"),
+                Some(SCREEN),
+                move |req| {
+                    let text = req.text.unwrap_or_default();
+                    state_for_keyword.set_keyword(text.clone());
+                    bridge_for_keyword.log(
+                        "input",
+                        Some("keyword_input"),
+                        Some("ai changed keyword".into()),
+                        BTreeMap::from([
+                            ("value".into(), text.clone()),
+                            ("length".into(), text.len().to_string()),
+                            ("source".into(), "ai".into()),
+                        ]),
+                    );
+                    ActionResult::ok("accepted")
+                },
+            );
+
+            let state_for_switch = state.clone();
+            register_dioxus_node_action(
+                bridge.clone(),
+                "enabled_switch",
+                "setChecked",
+                &["checked"],
+                Some("toggle enabled flag"),
+                Some("Switch"),
+                Some(SCREEN),
+                move |req| {
+                    let checked = req
+                        .args
+                        .as_ref()
+                        .and_then(|args| args.get("checked"))
+                        .map(|value| value == "true")
+                        .or_else(|| req.text.as_deref().map(|value| value == "true"))
+                        .unwrap_or(true);
+                    state_for_switch.set_enabled(checked);
+                    ActionResult::ok("checked updated")
+                },
+            );
+
             let bridge_for_save = bridge.clone();
             let state_for_save = state.clone();
             register_dioxus_node_action(
                 bridge.clone(),
                 "save_button",
                 "click",
+                &[],
                 Some("trigger demo save flow"),
                 Some("Button"),
                 Some(SCREEN),

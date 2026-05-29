@@ -8,6 +8,7 @@ pub fn register_dioxus_node_action<F>(
     bridge: Arc<DebugBridge>,
     id: &str,
     action: &str,
+    args: &[&str],
     summary: Option<&str>,
     target_type: Option<&str>,
     screen: Option<&str>,
@@ -18,7 +19,7 @@ pub fn register_dioxus_node_action<F>(
     bridge.register_node_action(
         id,
         action,
-        vec![],
+        args.iter().map(|arg| (*arg).to_string()).collect(),
         summary.map(str::to_string),
         target_type.map(str::to_string),
         screen.map(str::to_string),

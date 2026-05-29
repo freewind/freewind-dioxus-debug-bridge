@@ -9,6 +9,7 @@ use crate::http::routes::SharedBridgeRuntime;
 use parking_lot::Mutex;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::time::Duration;
 
 pub struct DebugBridge {
     store: Arc<crate::store::DebugBridgeStore>,
@@ -175,7 +176,11 @@ impl DebugBridge {
     pub fn process_pending_actions(&self) {
         let pending = self.runtime.drain_pending();
         for (request, sender) in pending {
-            let result = self.perform_action_on_main_thread(request);
+            let result = self.handler.perform_action(
+                request.clone(),
+                Duration::from_millis(3_000),
+                |req| self.handler.dispatch_action(&req),
+            );
             crate::http::embedded::complete_action_response(sender, result);
         }
     }

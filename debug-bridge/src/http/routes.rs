@@ -26,9 +26,7 @@ pub const ACTION_TIMEOUT: Duration = Duration::from_millis(3_000);
 #[derive(Clone)]
 pub struct HttpBridgeState {
     pub handler: Arc<DebugBridgeHandler>,
-    pub perform_action: Arc<
-        dyn Fn(ActionRequest) -> ActionResult + Send + Sync,
-    >,
+    pub runtime: Arc<SharedBridgeRuntime>,
 }
 
 pub fn build_router(state: HttpBridgeState) -> Router {
@@ -133,13 +131,43 @@ async fn action_execute(
     State(state): State<HttpBridgeState>,
     Json(request): Json<ActionRequest>,
 ) -> Response {
-    let handler = state.handler.clone();
-    let perform = state.perform_action.clone();
-    respond_json(move || {
-        let result = handler.perform_action(request.clone(), ACTION_TIMEOUT, |req| perform(req));
-        action_result_json(&request, &result)
-    })
-    .await
+    if request.action.trim().is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({
+                "accepted": false,
+                "message": "missing action",
+                "errorType": "BadRequest",
+            })),
+        )
+            .into_response();
+    }
+    if request.target_id.trim().is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({
+                "accepted": false,
+                "message": "missing targetId",
+                "errorType": "BadRequest",
+            })),
+        )
+            .into_response();
+    }
+
+    let runtime = state.runtime.clone();
+    let rx = runtime.queue_action(request.clone());
+    let result = match tokio::time::timeout(ACTION_TIMEOUT, rx).await {
+        Ok(Ok(result)) => result,
+        Ok(Err(_)) => ActionResult::fail("action channel closed"),
+        Err(_) => ActionResult {
+            ok: false,
+            message: format!("action timeout after {}ms", ACTION_TIMEOUT.as_millis()),
+            error_type: Some("TimeoutError".into()),
+            duration_ms: Some(ACTION_TIMEOUT.as_millis() as u64),
+            timed_out: true,
+        },
+    };
+    (StatusCode::OK, Json(action_result_json(&request, &result))).into_response()
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -327,18 +355,18 @@ fn target_to_json(target: &DebugActionTarget) -> Value {
         "targetId": target.target_id,
         "targetType": target.target_type,
         "screen": target.screen,
-        "actions": target.actions.iter().map(action_spec_to_json).collect::<Vec<_>>(),
+        "actions": target.actions.iter().map(|spec| action_spec_to_json(&target.target_id, spec)).collect::<Vec<_>>(),
     })
 }
 
-fn action_spec_to_json(spec: &DebugActionSpec) -> Value {
+fn action_spec_to_json(target_id: &str, spec: &DebugActionSpec) -> Value {
     json!({
         "name": spec.name,
         "args": spec.args,
         "summary": spec.summary,
         "example": {
             "action": spec.name,
-            "targetId": "",
+            "targetId": target_id,
         },
     })
 }

@@ -98,7 +98,12 @@ impl DebugBridgeHandler {
             .and_then(OperationSource::from_wire)
             .unwrap_or(OperationSource::Ai);
 
-        let mut extra = request.args.clone().unwrap_or_default();
+        let mut extra: std::collections::BTreeMap<String, String> = request
+            .args
+            .clone()
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
         if let Some(duration_ms) = completed.duration_ms {
             extra.insert("durationMs".into(), duration_ms.to_string());
         }

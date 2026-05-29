@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 
-// @rule 协议字段对齐 freewind-debug-bridge-web/src/api-spec.ts
+// @rule 协议 wire 类型来自 OpenAPI 生成（api_models）；本文件只保留 bridge 内部类型
+pub use crate::api_models::ActionRequest;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -106,22 +107,6 @@ pub struct DebugActionTarget {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ActionRequest {
-    pub action: String,
-    pub target_id: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub text: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub dx: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub dy: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub args: Option<BTreeMap<String, String>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub source: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ActionResult {
     pub ok: bool,
     pub message: String,

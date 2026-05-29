@@ -1,6 +1,7 @@
 pub mod action_bus;
 #[cfg(feature = "embedded-server")]
 pub mod action_queue;
+pub mod api_models;
 pub mod bridge;
 pub mod handler;
 pub mod models;

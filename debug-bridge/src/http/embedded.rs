@@ -1,6 +1,6 @@
 use crate::handler::DebugBridgeHandler;
-use crate::http::routes::{build_router, HttpBridgeState, SharedBridgeRuntime, ACTION_TIMEOUT};
-use crate::models::{ActionRequest, ActionResult};
+use crate::http::routes::{build_router, HttpBridgeState, SharedBridgeRuntime};
+use crate::models::ActionResult;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use tokio::sync::oneshot;
@@ -33,26 +33,9 @@ impl EmbeddedHttpServer {
                 .build()
                 .expect("debug bridge tokio runtime");
             rt.block_on(async move {
-                let rt_handle = tokio::runtime::Handle::current();
-                let perform_action: Arc<dyn Fn(ActionRequest) -> ActionResult + Send + Sync> =
-                    Arc::new(move |request: ActionRequest| {
-                        let rx = runtime_for_thread.queue_action(request);
-                        match rt_handle.block_on(tokio::time::timeout(ACTION_TIMEOUT, rx)) {
-                            Ok(Ok(result)) => result,
-                            Ok(Err(_)) => ActionResult::fail("action channel closed"),
-                            Err(_) => ActionResult {
-                                ok: false,
-                                message: format!("action timeout after {}ms", ACTION_TIMEOUT.as_millis()),
-                                error_type: Some("TimeoutError".into()),
-                                duration_ms: Some(ACTION_TIMEOUT.as_millis() as u64),
-                                timed_out: true,
-                            },
-                        }
-                    });
-
                 let router = build_router(HttpBridgeState {
                     handler: handler_for_thread,
-                    perform_action,
+                    runtime: runtime_for_thread,
                 });
 
                 let listener = tokio::net::TcpListener::bind(addr)
