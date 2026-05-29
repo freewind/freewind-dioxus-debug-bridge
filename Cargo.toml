@@ -1,5 +1,5 @@
 [workspace]
-members = ["debug-bridge"]
+members = ["debug-bridge", "demo-shared"]
 resolver = "2"
 
 [workspace.package]
