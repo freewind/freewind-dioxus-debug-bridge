@@ -1,0 +1,13 @@
+[package]
+name = "demo-android"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "demo-android"
+path = "src/main.rs"
+
+[dependencies]
+demo-shared = { path = "../demo-shared", features = ["android"] }
+dioxus = { version = "0.7", features = ["mobile"] }
+freewind-dioxus-debug-bridge = { path = "../debug-bridge", features = ["dioxus-android"] }

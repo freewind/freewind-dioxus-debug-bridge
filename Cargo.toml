@@ -1,7 +1,12 @@
 [workspace]
-members = ["debug-bridge", "demo-shared", "demo-desktop"]
+members = ["debug-bridge", "demo-shared", "demo-desktop", "demo-android"]
 resolver = "2"
 
 [workspace.package]
 edition = "2021"
 license = "MIT"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
