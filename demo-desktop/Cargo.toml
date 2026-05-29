@@ -1,0 +1,13 @@
+[package]
+name = "demo-desktop"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "demo-desktop"
+path = "src/main.rs"
+
+[dependencies]
+demo-shared = { path = "../demo-shared", features = ["desktop"] }
+dioxus = { version = "0.7", features = ["desktop"] }
+freewind-dioxus-debug-bridge = { path = "../debug-bridge", features = ["dioxus-desktop"] }
